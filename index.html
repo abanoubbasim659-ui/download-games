@@ -2,224 +2,177 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Download Games</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تنزيل الألعاب</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:20px 20px 90px}
-h1{text-align:center;color:#4caf50}
-.cats{text-align:center;margin:15px 0}
-.cats button{background:#333;color:#fff;border:0;padding:9px 14px;margin:3px;border-radius:20px;font-size:14px}
-.cats button.on{background:#4caf50}
-.game{background:#222;border-radius:15px;padding:20px;margin:18px 0;text-align:center}
-.game p{color:#ccc}
-.tag{color:#4caf50;font-size:14px}
-.pub{color:#64b5f6;cursor:pointer}
-.btn{display:inline-block;background:#4caf50;color:#fff;padding:12px 26px;margin:5px;border:0;border-radius:10px;text-decoration:none;font-size:16px;font-weight:bold}
-.play{background:#333}.share{background:#1976d2}
-.logout{background:none;color:#e53935;border:1px solid #e53935;padding:10px 25px;border-radius:10px;margin-top:30px}
-.count{color:#888;font-size:14px}
-input,select,textarea{width:92%;padding:12px;margin:6px 0;border-radius:10px;border:0;font-size:16px;box-sizing:border-box}
-.page{display:none}.page.on{display:block}
-.shots{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+*{box-sizing:border-box;font-family:system-ui,Arial}
+body{margin:0;background:#0f1115;color:#eee}
+header{background:#171a21;padding:14px 16px;display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0;flex:1}
+button{background:#22c55e;color:#fff;border:0;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+button.ghost{background:#262b36}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #333;background:#1b1f28;color:#eee;margin:6px 0}
+main{padding:14px;max-width:900px;margin:auto}
+.cats{display:flex;gap:8px;overflow:auto;padding:8px 0}
+.cats button{background:#262b36;white-space:nowrap}
+.cats button.on{background:#22c55e}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:#171a21;border-radius:14px;padding:10px;cursor:pointer}
+.card img{width:100%;height:110px;object-fit:cover;border-radius:10px;background:#262b36}
+.card h3{margin:8px 0 4px;font-size:16px}
+.muted{color:#9aa3b2;font-size:13px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10;overflow:auto}
+.box{background:#171a21;max-width:560px;margin:24px auto;padding:18px;border-radius:16px}
+.shots{display:flex;gap:8px;overflow:auto}
 .shots img{height:180px;border-radius:10px}
-.avatar{width:90px;height:90px;border-radius:50%;background:#4caf50;font-size:44px;line-height:90px;margin:0 auto;font-weight:bold}
-.stats{display:flex;justify-content:space-around;margin:15px 0}
-.stats b{display:block;font-size:22px;color:#4caf50}
-nav{position:fixed;bottom:0;right:0;left:0;background:#1b1b1b;display:flex;border-top:1px solid #333}
-nav button{flex:1;background:none;border:0;color:#aaa;padding:10px 0;font-size:13px}
-nav button span{display:block;font-size:24px}
-nav button.on{color:#4caf50}
+a.btn{display:inline-block;background:#22c55e;color:#fff;padding:11px 16px;border-radius:10px;text-decoration:none;font-weight:700;margin:6px 0 0 6px}
+a.btn.blue{background:#2563eb}
 </style>
 </head>
 <body>
-<h1>🎮 Download Games</h1>
-
-<div id="home" class="page on">
+<header>
+<h1>🎮 تنزيل الألعاب</h1>
+<span id="who" class="muted"></span>
+<button id="authBtn" onclick="openAuth()">دخول</button>
+<button onclick="openPublish()">+ انشر لعبة</button>
+</header>
+<main>
+<input id="search" placeholder="ابحث عن لعبة..." oninput="render()">
 <div class="cats" id="cats"></div>
-<div id="profileHead"></div>
-<div id="games"></div>
-</div>
+<div id="publisherBar"></div>
+<div class="grid" id="grid"></div>
+<p id="empty" class="muted"></p>
+</main>
 
-<div id="detail" class="page"><div id="detailBox"></div></div>
+<div class="modal" id="authModal"><div class="box">
+<h2>حسابك</h2>
+<input id="username" placeholder="اسم المستخدم (إنجليزي وأرقام)">
+<input id="password" type="password" placeholder="كلمة السر">
+<button onclick="signUp()">إنشاء حساب</button>
+<button class="ghost" onclick="signIn()">تسجيل دخول</button>
+<button class="ghost" onclick="signOut()">خروج</button>
+<button class="ghost" onclick="closeAll()">إغلاق</button>
+<p id="authMsg" class="muted"></p>
+</div></div>
 
-<div id="publishPage" class="page">
-<div class="game">
-<h2>➕ نشر لعبة أو تطبيق</h2>
-<input id="gname" placeholder="اسم اللعبة أو التطبيق">
-<textarea id="gdesc" placeholder="الوصف"></textarea>
-<select id="gcat"></select>
-<p>اسكرينات من جوه اللعبة:</p>
-<input type="file" id="gshots" accept="image/*" multiple>
-<p>ارفع الملف من ملفاتك:</p>
-<input type="file" id="gfile">
-<p>أو حط لينك تحميل:</p>
-<input id="glink" placeholder="لينك تحميل الـ APK">
-<p>اختياري، لينك جوجل بلاي:</p>
-<input id="gplay" placeholder="لينك جوجل بلاي">
-<button class="btn" onclick="publish()">نشر</button>
-</div>
-</div>
+<div class="modal" id="pubModal"><div class="box">
+<h2>انشر لعبة</h2>
+<input id="gTitle" placeholder="اسم اللعبة">
+<textarea id="gDesc" placeholder="وصف اللعبة"></textarea>
+<select id="gCat"></select>
+<label class="muted">ملف اللعبة من جهازك</label>
+<input id="gFile" type="file">
+<label class="muted">صور اللعبة</label>
+<input id="gShots" type="file" accept="image/*" multiple>
+<input id="gPlay" placeholder="رابط جوجل بلاي (اختياري)">
+<button onclick="publish()">نشر</button>
+<button class="ghost" onclick="closeAll()">إغلاق</button>
+<p id="pubMsg" class="muted"></p>
+</div></div>
 
-<div id="accountPage" class="page">
-<div class="game">
-<h2>👤 حسابي</h2>
-<div id="loginBox">
-<input id="user" placeholder="اسم الناشر">
-<input id="pass" type="password" placeholder="كلمة السر">
-<button class="btn" onclick="register()">إنشاء حساب</button>
-<button class="btn play" onclick="login()">تسجيل دخول</button>
-</div>
-<div id="myBox" style="display:none">
-<div id="myHead"></div>
-<h3>اللي نشرته:</h3>
-<div id="mine"></div>
-<button class="logout" onclick="logout()">تسجيل خروج</button>
-</div>
-</div>
-</div>
-
-<nav>
-<button class="on" onclick="show('home',this)"><span>🏠</span>الرئيسية</button>
-<button onclick="show('publishPage',this)"><span>➕</span>نشر</button>
-<button onclick="show('accountPage',this)"><span>👤</span>حسابي</button>
-</nav>
+<div class="modal" id="gameModal"><div class="box" id="gameBox"></div></div>
 
 <script>
-const $=id=>document.getElementById(id);
-const CATS={
-action:'أكشن',adv:'مغامرات',arcade:'أركيد',board:'ألواح',card:'ورق',
-casino:'كازينو',casual:'خفيفة',edu:'تعليمية',musicg:'موسيقى',puzzle:'ألغاز',
-race:'سباق',rpg:'تقمص أدوار',sim:'محاكاة',sports:'رياضة',strategy:'استراتيجية',
-trivia:'أسئلة',word:'كلمات',building:'بناء',survival:'بقاء على قيد الحياة',
-multi:'متعدد اللاعبين',horror:'رعب',shoot:'إطلاق نار',platform:'منصات',sandbox:'ساند بوكس',
-social:'سوشيال ميديا',browser:'متصفحات',tools:'أدوات',ent:'ترفيه',edua:'تعليم',
-finance:'فلوس وبنوك',health:'صحة ولياقة',audio:'موسيقى وصوت',photo:'تصوير',
-prod:'إنتاجية',shop:'تسوق',video:'فيديو',weather:'طقس',personal:'تخصيص',apps:'تطبيقات عامة'};
-const GAMECATS=['action','adv','arcade','board','card','casino','casual','edu','musicg','puzzle','race','rpg','sim','sports','strategy','trivia','word','building','survival','multi','horror','shoot','platform','sandbox'];
-const APPCATS=['social','browser','tools','ent','edua','finance','health','audio','photo','prod','shop','video','weather','personal','apps'];
+const SUPABASE_URL = "https://hhzdukerqmpwnzuvmsfi.supabase.co";
+const SUPABASE_KEY = "sb_publishable_g6-ctCdY8gjHsN8-zB1MpQ_hUl34d1r";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const CATS = ["الكل","بناء","بقاء","قتال","مغامرات","ألغاز","سباقات","أخرى"];
+let games=[], cat="الكل", publisher=null, user=null, myName=null;
 
-$('cats').innerHTML='<button class="on" onclick="filter(\'all\',this)">الكل</button>'+
-Object.keys(CATS).map(c=>`<button onclick="filter('${c}',this)">${CATS[c]}</button>`).join('');
-$('gcat').innerHTML='<optgroup label="🎮 فئات الألعاب">'+
-GAMECATS.map(c=>`<option value="${c}">${CATS[c]}</option>`).join('')+
-'</optgroup><optgroup label="📱 فئات التطبيقات">'+
-APPCATS.map(c=>`<option value="${c}">${CATS[c]}</option>`).join('')+'</optgroup>';
+const catsEl=document.getElementById('cats');
+CATS.forEach(c=>{const b=document.createElement('button');b.textContent=c;if(c===cat)b.className='on';
+ b.onclick=()=>{cat=c;[...catsEl.children].forEach(x=>x.classList.toggle('on',x.textContent===c));render()};catsEl.appendChild(b)});
+const gCat=document.getElementById('gCat');
+CATS.slice(1).forEach(c=>{const o=document.createElement('option');o.textContent=c;gCat.appendChild(o)});
 
-let games=JSON.parse(localStorage.getItem('games')||'[]');
-let me=localStorage.getItem('me')||'';
-let catNow='all',pubNow='';
+function closeAll(){document.querySelectorAll('.modal').forEach(m=>m.style.display='none')}
+function openAuth(){closeAll();document.getElementById('authModal').style.display='block'}
+function openPublish(){if(!user){openAuth();authMsg.textContent='سجل دخولك الأول عشان تنشر';return}
+ closeAll();document.getElementById('pubModal').style.display='block'}
+const authMsg=document.getElementById('authMsg'), pubMsg=document.getElementById('pubMsg');
+function fakeEmail(u){return u.trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'')+"@download-games.app"}
 
-function save(){try{localStorage.setItem('games',JSON.stringify(games));}
-catch(e){alert('الاسكرينات كبيرة، قلل عددها أو حجمها');}}
-function show(id,btn){
-document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
-$(id).classList.add('on');
-if(btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
-render();
+async function refreshUser(){
+ const {data}=await sb.auth.getUser(); user=data.user;
+ myName=user?.user_metadata?.username||null;
+ document.getElementById('who').textContent=myName?("أهلًا "+myName):"";
+ document.getElementById('authBtn').textContent=user?"حسابي":"دخول";
 }
-function filter(c,btn){
-catNow=c;pubNow='';
-document.querySelectorAll('.cats button').forEach(b=>b.classList.remove('on'));
-btn.classList.add('on');render();
+async function signUp(){
+ const u=username.value.trim(), p=password.value;
+ if(u.length<3||p.length<6){authMsg.textContent='الاسم 3 حروف على الأقل وكلمة السر 6 على الأقل';return}
+ const {data,error}=await sb.auth.signUp({email:fakeEmail(u),password:p,options:{data:{username:u}}});
+ if(error){authMsg.textContent='حصل خطأ: '+error.message;return}
+ await sb.from('profiles').insert({username:u});
+ await refreshUser(); authMsg.textContent='اتعمل الحساب، أهلًا بيك '+u; setTimeout(closeAll,800);
 }
-function shots(g){
-return g.shots&&g.shots.length?'<div class="shots">'+g.shots.map(s=>`<img src="${s}">`).join('')+'</div>':'';
+async function signIn(){
+ const u=username.value.trim(), p=password.value;
+ const {error}=await sb.auth.signInWithPassword({email:fakeEmail(u),password:p});
+ if(error){authMsg.textContent='الاسم أو كلمة السر غلط';return}
+ await refreshUser(); authMsg.textContent='أهلًا بيك '+u; setTimeout(closeAll,800);
 }
-function card(g,i){
-return `<div class="game">
-<div class="tag">${CATS[g.cat]||g.cat}</div>
-<h2 onclick="openGame(${i})" style="cursor:pointer">${g.name}</h2>
-${g.shots&&g.shots[0]?`<img src="${g.shots[0]}" onclick="openGame(${i})" style="width:100%;border-radius:10px">`:''}
-<p>${g.desc}</p>
-<p>الناشر: <b class="pub" onclick="profile('${g.pub}')">${g.pub}</b></p>
-${g.link?`<a class="btn" href="${g.link}" onclick="dl(${i})">⬇ تحميل</a>`:''}
-${g.play?`<a class="btn play" href="${g.play}">جوجل بلاي</a>`:''}
-<button class="btn share" onclick="shareGame(${i})">🔗 مشاركة</button>
-<div class="count">التحميلات: ${g.count||0}</div></div>`;
-}
-function profileHead(pub){
-let mine=games.filter(g=>g.pub==pub);
-let total=mine.reduce((a,g)=>a+(g.count||0),0);
-return `<div class="game"><div class="avatar">${pub[0].toUpperCase()}</div>
-<h2>${pub}</h2><div class="stats">
-<div><b>${mine.length}</b>منشور</div>
-<div><b>${total}</b>تحميل</div></div></div>`;
+async function signOut(){await sb.auth.signOut();await refreshUser();closeAll()}
+
+async function load(){
+ const {data,error}=await sb.from('games').select('*').order('created_at',{ascending:false});
+ if(error){empty.textContent='مش قادر أجيب الألعاب: '+error.message;return}
+ games=data||[]; render();
 }
 function render(){
-$('profileHead').innerHTML=pubNow?profileHead(pubNow):'';
-let list=games.map((g,i)=>[g,i]).filter(([g])=>
-(catNow=='all'||g.cat==catNow)&&(!pubNow||g.pub==pubNow));
-$('games').innerHTML=list.length?list.map(([g,i])=>card(g,i)).join(''):'<p style="text-align:center">لسه مفيش حاجة هنا</p>';
-$('loginBox').style.display=me?'none':'block';
-$('myBox').style.display=me?'block':'none';
-if(me){
-$('myHead').innerHTML=profileHead(me);
-let mine=games.map((g,i)=>[g,i]).filter(([g])=>g.pub==me);
-$('mine').innerHTML=mine.length?mine.map(([g,i])=>card(g,i)).join(''):'لسه منشرتش حاجة';
+ const q=search.value.trim();
+ let list=games.filter(g=>(cat==='الكل'||g.category===cat)&&(!publisher||g.owner_name===publisher)&&(!q||g.title.includes(q)));
+ publisherBar.innerHTML=publisher?`<p>ألعاب <b>${publisher}</b> <button class="ghost" onclick="publisher=null;render()">عرض الكل</button></p>`:'';
+ grid.innerHTML=list.map(g=>{
+  const shot=(g.screenshots||'').split(',').filter(Boolean)[0]||'';
+  return `<div class="card" onclick="openGame(${g.id})">
+   ${shot?`<img src="${shot}">`:'<img alt="">'}
+   <h3>${g.title}</h3><div class="muted">${g.category} • ⬇ ${g.downloads||0}</div>
+   <div class="muted">الناشر: ${g.owner_name||''}</div></div>`}).join('');
+ empty.textContent=list.length?'':'مفيش ألعاب هنا لسه، انشر أول لعبة!';
 }
+function openGame(id){
+ const g=games.find(x=>x.id===id); if(!g)return;
+ const shots=(g.screenshots||'').split(',').filter(Boolean);
+ gameBox.innerHTML=`<h2>${g.title}</h2>
+ <p class="muted">${g.category} • ⬇ ${g.downloads||0} تحميل</p>
+ <p>الناشر: <a href="#" style="color:#22c55e" onclick="publisher='${g.owner_name}';closeAll();render();return false">${g.owner_name||''}</a></p>
+ <div class="shots">${shots.map(s=>`<img src="${s}">`).join('')}</div>
+ <p>${g.description||''}</p>
+ ${g.file_url?`<a class="btn" href="${g.file_url}" onclick="countDownload(${g.id})">⬇ تحميل اللعبة</a>`:''}
+ ${g.play_url?`<a class="btn blue" target="_blank" href="${g.play_url}">Google Play</a>`:''}
+ <br><br><button class="ghost" onclick="closeAll()">إغلاق</button>`;
+ closeAll(); gameModal.style.display='block';
 }
-function profile(pub){
-pubNow=pub;catNow='all';
-show('home',document.querySelectorAll('nav button')[0]);window.scrollTo(0,0);
+async function countDownload(id){
+ const g=games.find(x=>x.id===id);
+ await sb.from('games').update({downloads:(g.downloads||0)+1}).eq('id',id);
 }
-function openGame(i){
-let g=games[i];
-$('detailBox').innerHTML=`<div class="game">
-<div class="tag">${CATS[g.cat]||g.cat}</div>
-<h2>${g.name}</h2>${shots(g)}<p>${g.desc}</p>
-<p>الناشر: <b class="pub" onclick="profile('${g.pub}')">${g.pub}</b></p>
-${g.link?`<a class="btn" href="${g.link}" onclick="dl(${i})">⬇ تحميل</a>`:''}
-${g.play?`<a class="btn play" href="${g.play}">جوجل بلاي</a>`:''}
-<button class="btn share" onclick="shareGame(${i})">🔗 مشاركة</button>
-<div class="count">التحميلات: ${g.count||0}</div></div>`;
-show('detail');window.scrollTo(0,0);
+async function upload(file){
+ const path=Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+file.name.replace(/[^\w.-]/g,'_');
+ const {error}=await sb.storage.from('games').upload(path,file);
+ if(error) throw error;
+ return sb.storage.from('games').getPublicUrl(path).data.publicUrl;
 }
-async function shareGame(i){
-let url=location.origin+location.pathname+'#game-'+i;
-let text=games[i].name+' على Download Games';
-if(navigator.share){try{await navigator.share({title:games[i].name,text,url});}catch(e){}}
-else{await navigator.clipboard.writeText(url);alert('اتنسخ لينك اللعبة');}
-}
-function dl(i){games[i].count=(games[i].count||0)+1;save();setTimeout(render,300);}
-function register(){
-let u=$('user').value.trim(),p=$('pass').value;
-if(!u||!p)return alert('اكتب الاسم وكلمة السر');
-let users=JSON.parse(localStorage.getItem('users')||'{}');
-if(users[u])return alert('الاسم ده متاخد');
-users[u]=p;localStorage.setItem('users',JSON.stringify(users));
-me=u;localStorage.setItem('me',me);render();alert('اتعمل حسابك');
-}
-function login(){
-let users=JSON.parse(localStorage.getItem('users')||'{}');
-if(users[$('user').value.trim()]!==$('pass').value)
-return alert('الحساب ده مش موجود على الجهاز ده، اعمل إنشاء حساب');
-me=$('user').value.trim();localStorage.setItem('me',me);render();
-}
-function logout(){
-if(!confirm('متأكد إنك عايز تسجل خروج؟'))return;
-me='';localStorage.removeItem('me');render();
-}
-function readFile(f){return new Promise(r=>{
-let fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);});}
 async function publish(){
-if(!me)return alert('سجل دخول الأول من حسابي');
-let gname=$('gname').value.trim();
-if(!gname)return alert('اكتب اسم اللعبة');
-let shotFiles=[...$('gshots').files].slice(0,5);
-let shotData=[];
-for(let f of shotFiles)shotData.push(await readFile(f));
-let f=$('gfile').files[0];
-let linkVal=$('glink').value.trim();
-if(f&&!linkVal)linkVal=URL.createObjectURL(f);
-games.unshift({name:gname,desc:$('gdesc').value,cat:$('gcat').value,
-shots:shotData,link:linkVal,play:$('gplay').value.trim(),pub:me,count:0});
-save();alert('اتنشرت');render();
+ try{
+  if(!gTitle.value.trim()){pubMsg.textContent='اكتب اسم اللعبة';return}
+  pubMsg.textContent='بيرفع... استنى شوية';
+  let fileUrl='';
+  if(gFile.files[0]) fileUrl=await upload(gFile.files[0]);
+  const shots=[];
+  for(const f of gShots.files) shots.push(await upload(f));
+  const {error}=await sb.from('games').insert({
+   title:gTitle.value.trim(), description:gDesc.value.trim(), category:gCat.value,
+   owner_name:myName, file_url:fileUrl, play_url:gPlay.value.trim(),
+   screenshots:shots.join(',')
+  });
+  if(error) throw error;
+  pubMsg.textContent='اتنشرت! 🎉'; await load(); setTimeout(closeAll,900);
+ }catch(e){pubMsg.textContent='حصل خطأ: '+e.message}
 }
-render();
-if(location.hash.startsWith('#game-')){
-let i=+location.hash.slice(6);
-if(games[i])openGame(i);
-}
+refreshUser(); load();
 </script>
 </body>
 </html>
