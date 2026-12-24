@@ -8,18 +8,23 @@
 body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:20px 20px 90px}
 h1{text-align:center;color:#4caf50}
 .cats{text-align:center;margin:15px 0}
-.cats button{background:#333;color:#fff;border:0;padding:10px 16px;margin:4px;border-radius:20px;font-size:15px}
+.cats button{background:#333;color:#fff;border:0;padding:9px 14px;margin:3px;border-radius:20px;font-size:14px}
 .cats button.on{background:#4caf50}
 .game{background:#222;border-radius:15px;padding:20px;margin:18px 0;text-align:center}
 .game p{color:#ccc}
 .tag{color:#4caf50;font-size:14px}
 .pub{color:#64b5f6;cursor:pointer}
-.btn{display:inline-block;background:#4caf50;color:#fff;padding:12px 30px;margin:5px;border:0;border-radius:10px;text-decoration:none;font-size:17px;font-weight:bold}
-.play{background:#333}
-.logout{background:none;color:#e53935;border:1px solid #e53935;padding:10px 25px;border-radius:10px;font-size:15px;margin-top:30px}
+.btn{display:inline-block;background:#4caf50;color:#fff;padding:12px 26px;margin:5px;border:0;border-radius:10px;text-decoration:none;font-size:16px;font-weight:bold}
+.play{background:#333}.share{background:#1976d2}
+.logout{background:none;color:#e53935;border:1px solid #e53935;padding:10px 25px;border-radius:10px;margin-top:30px}
 .count{color:#888;font-size:14px}
 input,select,textarea{width:92%;padding:12px;margin:6px 0;border-radius:10px;border:0;font-size:16px;box-sizing:border-box}
 .page{display:none}.page.on{display:block}
+.shots{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.shots img{height:180px;border-radius:10px}
+.avatar{width:90px;height:90px;border-radius:50%;background:#4caf50;font-size:44px;line-height:90px;margin:0 auto;font-weight:bold}
+.stats{display:flex;justify-content:space-around;margin:15px 0}
+.stats b{display:block;font-size:22px;color:#4caf50}
 nav{position:fixed;bottom:0;right:0;left:0;background:#1b1b1b;display:flex;border-top:1px solid #333}
 nav button{flex:1;background:none;border:0;color:#aaa;padding:10px 0;font-size:13px}
 nav button span{display:block;font-size:24px}
@@ -30,30 +35,21 @@ nav button.on{color:#4caf50}
 <h1>🎮 Download Games</h1>
 
 <div id="home" class="page on">
-<div class="cats">
-<button class="on" onclick="filter('all',this)">الكل</button>
-<button onclick="filter('action',this)">أكشن</button>
-<button onclick="filter('adv',this)">مغامرات</button>
-<button onclick="filter('race',this)">سباق</button>
-<button onclick="filter('puzzle',this)">ألغاز</button>
-<button onclick="filter('apps',this)">تطبيقات</button>
-</div>
-<h2 id="profileTitle"></h2>
+<div class="cats" id="cats"></div>
+<div id="profileHead"></div>
 <div id="games"></div>
 </div>
+
+<div id="detail" class="page"><div id="detailBox"></div></div>
 
 <div id="publishPage" class="page">
 <div class="game">
 <h2>➕ نشر لعبة أو تطبيق</h2>
 <input id="gname" placeholder="اسم اللعبة أو التطبيق">
 <textarea id="gdesc" placeholder="الوصف"></textarea>
-<select id="gcat">
-<option value="action">أكشن</option>
-<option value="adv">مغامرات</option>
-<option value="race">سباق</option>
-<option value="puzzle">ألغاز</option>
-<option value="apps">تطبيقات</option>
-</select>
+<select id="gcat"></select>
+<p>اسكرينات من جوه اللعبة:</p>
+<input type="file" id="gshots" accept="image/*" multiple>
 <p>ارفع الملف من ملفاتك:</p>
 <input type="file" id="gfile">
 <p>أو حط لينك تحميل:</p>
@@ -74,7 +70,7 @@ nav button.on{color:#4caf50}
 <button class="btn play" onclick="login()">تسجيل دخول</button>
 </div>
 <div id="myBox" style="display:none">
-<h3 id="hello"></h3>
+<div id="myHead"></div>
 <h3>اللي نشرته:</h3>
 <div id="mine"></div>
 <button class="logout" onclick="logout()">تسجيل خروج</button>
@@ -90,46 +86,100 @@ nav button.on{color:#4caf50}
 
 <script>
 const $=id=>document.getElementById(id);
+const CATS={
+action:'أكشن',adv:'مغامرات',arcade:'أركيد',board:'ألواح',card:'ورق',
+casino:'كازينو',casual:'خفيفة',edu:'تعليمية',musicg:'موسيقى',puzzle:'ألغاز',
+race:'سباق',rpg:'تقمص أدوار',sim:'محاكاة',sports:'رياضة',strategy:'استراتيجية',
+trivia:'أسئلة',word:'كلمات',building:'بناء',survival:'بقاء على قيد الحياة',
+multi:'متعدد اللاعبين',horror:'رعب',shoot:'إطلاق نار',platform:'منصات',sandbox:'ساند بوكس',
+social:'سوشيال ميديا',browser:'متصفحات',tools:'أدوات',ent:'ترفيه',edua:'تعليم',
+finance:'فلوس وبنوك',health:'صحة ولياقة',audio:'موسيقى وصوت',photo:'تصوير',
+prod:'إنتاجية',shop:'تسوق',video:'فيديو',weather:'طقس',personal:'تخصيص',apps:'تطبيقات عامة'};
+const GAMECATS=['action','adv','arcade','board','card','casino','casual','edu','musicg','puzzle','race','rpg','sim','sports','strategy','trivia','word','building','survival','multi','horror','shoot','platform','sandbox'];
+const APPCATS=['social','browser','tools','ent','edua','finance','health','audio','photo','prod','shop','video','weather','personal','apps'];
+
+$('cats').innerHTML='<button class="on" onclick="filter(\'all\',this)">الكل</button>'+
+Object.keys(CATS).map(c=>`<button onclick="filter('${c}',this)">${CATS[c]}</button>`).join('');
+$('gcat').innerHTML='<optgroup label="🎮 فئات الألعاب">'+
+GAMECATS.map(c=>`<option value="${c}">${CATS[c]}</option>`).join('')+
+'</optgroup><optgroup label="📱 فئات التطبيقات">'+
+APPCATS.map(c=>`<option value="${c}">${CATS[c]}</option>`).join('')+'</optgroup>';
+
 let games=JSON.parse(localStorage.getItem('games')||'[]');
 let me=localStorage.getItem('me')||'';
 let catNow='all',pubNow='';
-const catName={action:'أكشن',adv:'مغامرات',race:'سباق',puzzle:'ألغاز',apps:'تطبيقات'};
 
-function save(){localStorage.setItem('games',JSON.stringify(games));}
+function save(){try{localStorage.setItem('games',JSON.stringify(games));}
+catch(e){alert('الاسكرينات كبيرة، قلل عددها أو حجمها');}}
 function show(id,btn){
 document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
 $(id).classList.add('on');
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
-btn.classList.add('on');render();
+if(btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
+render();
 }
 function filter(c,btn){
 catNow=c;pubNow='';
 document.querySelectorAll('.cats button').forEach(b=>b.classList.remove('on'));
 btn.classList.add('on');render();
 }
+function shots(g){
+return g.shots&&g.shots.length?'<div class="shots">'+g.shots.map(s=>`<img src="${s}">`).join('')+'</div>':'';
+}
 function card(g,i){
 return `<div class="game">
-<div class="tag">${catName[g.cat]}</div>
-<h2>${g.name}</h2><p>${g.desc}</p>
+<div class="tag">${CATS[g.cat]||g.cat}</div>
+<h2 onclick="openGame(${i})" style="cursor:pointer">${g.name}</h2>
+${g.shots&&g.shots[0]?`<img src="${g.shots[0]}" onclick="openGame(${i})" style="width:100%;border-radius:10px">`:''}
+<p>${g.desc}</p>
 <p>الناشر: <b class="pub" onclick="profile('${g.pub}')">${g.pub}</b></p>
 ${g.link?`<a class="btn" href="${g.link}" onclick="dl(${i})">⬇ تحميل</a>`:''}
 ${g.play?`<a class="btn play" href="${g.play}">جوجل بلاي</a>`:''}
+<button class="btn share" onclick="shareGame(${i})">🔗 مشاركة</button>
 <div class="count">التحميلات: ${g.count||0}</div></div>`;
 }
+function profileHead(pub){
+let mine=games.filter(g=>g.pub==pub);
+let total=mine.reduce((a,g)=>a+(g.count||0),0);
+return `<div class="game"><div class="avatar">${pub[0].toUpperCase()}</div>
+<h2>${pub}</h2><div class="stats">
+<div><b>${mine.length}</b>منشور</div>
+<div><b>${total}</b>تحميل</div></div></div>`;
+}
 function render(){
-$('profileTitle').textContent=pubNow?('ألعاب '+pubNow):'';
+$('profileHead').innerHTML=pubNow?profileHead(pubNow):'';
 let list=games.map((g,i)=>[g,i]).filter(([g])=>
 (catNow=='all'||g.cat==catNow)&&(!pubNow||g.pub==pubNow));
 $('games').innerHTML=list.length?list.map(([g,i])=>card(g,i)).join(''):'<p style="text-align:center">لسه مفيش حاجة هنا</p>';
 $('loginBox').style.display=me?'none':'block';
 $('myBox').style.display=me?'block':'none';
 if(me){
-$('hello').textContent='أهلاً '+me;
+$('myHead').innerHTML=profileHead(me);
 let mine=games.map((g,i)=>[g,i]).filter(([g])=>g.pub==me);
 $('mine').innerHTML=mine.length?mine.map(([g,i])=>card(g,i)).join(''):'لسه منشرتش حاجة';
 }
 }
-function profile(pub){pubNow=pub;catNow='all';render();window.scrollTo(0,0);}
+function profile(pub){
+pubNow=pub;catNow='all';
+show('home',document.querySelectorAll('nav button')[0]);window.scrollTo(0,0);
+}
+function openGame(i){
+let g=games[i];
+$('detailBox').innerHTML=`<div class="game">
+<div class="tag">${CATS[g.cat]||g.cat}</div>
+<h2>${g.name}</h2>${shots(g)}<p>${g.desc}</p>
+<p>الناشر: <b class="pub" onclick="profile('${g.pub}')">${g.pub}</b></p>
+${g.link?`<a class="btn" href="${g.link}" onclick="dl(${i})">⬇ تحميل</a>`:''}
+${g.play?`<a class="btn play" href="${g.play}">جوجل بلاي</a>`:''}
+<button class="btn share" onclick="shareGame(${i})">🔗 مشاركة</button>
+<div class="count">التحميلات: ${g.count||0}</div></div>`;
+show('detail');window.scrollTo(0,0);
+}
+async function shareGame(i){
+let url=location.origin+location.pathname+'#game-'+i;
+let text=games[i].name+' على Download Games';
+if(navigator.share){try{await navigator.share({title:games[i].name,text,url});}catch(e){}}
+else{await navigator.clipboard.writeText(url);alert('اتنسخ لينك اللعبة');}
+}
 function dl(i){games[i].count=(games[i].count||0)+1;save();setTimeout(render,300);}
 function register(){
 let u=$('user').value.trim(),p=$('pass').value;
@@ -141,25 +191,35 @@ me=u;localStorage.setItem('me',me);render();alert('اتعمل حسابك');
 }
 function login(){
 let users=JSON.parse(localStorage.getItem('users')||'{}');
-if(users[$('user').value.trim()]!==$('pass').value)return alert('الاسم أو كلمة السر غلط');
+if(users[$('user').value.trim()]!==$('pass').value)
+return alert('الحساب ده مش موجود على الجهاز ده، اعمل إنشاء حساب');
 me=$('user').value.trim();localStorage.setItem('me',me);render();
 }
 function logout(){
 if(!confirm('متأكد إنك عايز تسجل خروج؟'))return;
 me='';localStorage.removeItem('me');render();
 }
-function publish(){
+function readFile(f){return new Promise(r=>{
+let fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f);});}
+async function publish(){
 if(!me)return alert('سجل دخول الأول من حسابي');
 let gname=$('gname').value.trim();
 if(!gname)return alert('اكتب اسم اللعبة');
+let shotFiles=[...$('gshots').files].slice(0,5);
+let shotData=[];
+for(let f of shotFiles)shotData.push(await readFile(f));
 let f=$('gfile').files[0];
 let linkVal=$('glink').value.trim();
 if(f&&!linkVal)linkVal=URL.createObjectURL(f);
 games.unshift({name:gname,desc:$('gdesc').value,cat:$('gcat').value,
-link:linkVal,play:$('gplay').value.trim(),pub:me,count:0});
+shots:shotData,link:linkVal,play:$('gplay').value.trim(),pub:me,count:0});
 save();alert('اتنشرت');render();
 }
 render();
+if(location.hash.startsWith('#game-')){
+let i=+location.hash.slice(6);
+if(games[i])openGame(i);
+}
 </script>
 </body>
 </html>
